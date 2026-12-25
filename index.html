@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatWave — Messaging Demo</title>
+<style>
+:root{--green:#075e54;--lime:#25d366;--bg:#efeae2;--ink:#182229;--muted:#667781}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#d9e2e5;color:var(--ink)}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:8px;padding:11px 16px;background:var(--lime);color:#073b32;font-weight:700}
+.app{max-width:1100px;height:100vh;min-height:620px;margin:auto;background:white;display:flex;box-shadow:0 5px 30px #0002}
+.sidebar{width:340px;border-right:1px solid #ddd;display:flex;flex-direction:column}.top{height:62px;background:#f0f2f5;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+.brand{font-size:22px;font-weight:800;color:var(--green)}.avatar{width:42px;height:42px;border-radius:50%;background:#cde9df;display:grid;place-items:center;color:var(--green);font-weight:bold}
+.search{padding:12px;background:#fff}.search input{width:100%;border:0;background:#f0f2f5;padding:12px;border-radius:9px;outline:none}
+.contact{display:flex;gap:12px;padding:14px;border-bottom:1px solid #eee;cursor:pointer}.contact:hover,.contact.active{background:#f0f2f5}.contact-info{flex:1}.contact-info b{display:block;margin:3px 0 6px}.contact-info small{color:var(--muted)}
+.chat{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg)}.chathead{height:62px;background:#f0f2f5;display:flex;align-items:center;gap:12px;padding:0 18px}.chathead small{display:block;color:var(--muted);margin-top:4px}
+.messages{flex:1;overflow:auto;padding:24px;display:flex;flex-direction:column;gap:10px;background-color:#efeae2;background-image:radial-gradient(#d6d0c6 0.6px,transparent .6px);background-size:18px 18px}
+.bubble{max-width:72%;padding:10px 12px;border-radius:9px;background:white;box-shadow:0 1px 1px #0001;line-height:1.4}.bubble.me{align-self:flex-end;background:#d9fdd3}.time{display:block;text-align:right;color:#78908a;font-size:10px;margin-top:4px}
+.composer{background:#f0f2f5;padding:12px;display:flex;gap:8px;align-items:center}.composer input{flex:1;min-width:0;border:0;border-radius:22px;padding:14px;outline:none}
+.attach{background:#fff;color:#54656f;padding:10px}.notice{font-size:11px;color:#687780;text-align:center;padding:8px;background:#fff}
+.screen{position:fixed;inset:0;background:#e9edef;display:grid;place-items:center;padding:20px;z-index:5}.login{background:white;width:min(420px,100%);padding:30px;border-radius:16px;box-shadow:0 8px 35px #0002;text-align:center}.logo{width:66px;height:66px;border-radius:50%;background:#d9fdd3;color:var(--green);display:grid;place-items:center;font-size:30px;margin:0 auto 14px}.login h1{margin:8px 0;color:var(--green)}.login p{color:#667781;line-height:1.5}.login input{width:100%;padding:13px;border:1px solid #ccd3d6;border-radius:8px;margin:8px 0 14px}.login button{width:100%}.hint{background:#fff8dc;padding:10px;border-radius:8px;font-size:12px;margin:14px 0;color:#62531a}.hidden{display:none!important}
+@media(max-width:650px){.app{height:100dvh;min-height:0}.sidebar{width:100%}.chat{display:none}.app.chat-open .sidebar{display:none}.app.chat-open .chat{display:flex}.back{display:block!important}.contact{padding:12px}.messages{padding:16px}.bubble{max-width:86%}}
+.back{display:none;background:transparent;color:#445}
+</style>
+</head>
+<body>
+<div id="loginScreen" class="screen">
+ <div class="login">
+  <div class="logo">✉</div><h1>ChatWave</h1>
+  <p>A WhatsApp-inspired messaging interface demo. This is an independent prototype, not WhatsApp.</p>
+  <div id="phoneStep">
+   <label for="phone">Mobile number</label>
+   <input id="phone" type="tel" placeholder="+91 98765 43210" maxlength="16">
+   <button onclick="sendDemoCode()">Continue</button>
+  </div>
+  <div id="otpStep" class="hidden">
+   <p>Enter the demo verification code</p>
+   <input id="otp" inputmode="numeric" maxlength="6" placeholder="6-digit demo code">
+   <div class="hint">Demo only: use <b>123456</b>. No SMS is sent and no real OTP is collected.</div>
+   <button onclick="verifyDemoCode()">Verify &amp; open chats</button>
+   <p><a href="#" onclick="backToPhone();return false">Change number</a></p>
+  </div>
+  <div class="notice" style="margin-top:18px">Your number and messages stay only in this browser demo.</div>
+ </div>
+</div>
+<div class="app" id="app">
+ <aside class="sidebar">
+  <div class="top"><span class="brand">ChatWave</span><div class="avatar">You</div></div>
+  <div class="search"><input id="search" placeholder="Search or start a new chat" oninput="filterChats()"></div>
+  <div id="contacts">
+   <div class="contact active" data-name="Ananya" onclick="openChat('Ananya')"><div class="avatar">A</div><div class="contact-info"><b>Ananya</b><small>Hey! How are you?</small></div></div>
+   <div class="contact" data-name="Rahul" onclick="openChat('Rahul')"><div class="avatar">R</div><div class="contact-info"><b>Rahul</b><small>Shared the notes 📄</small></div></div>
+   <div class="contact" data-name="Family Group" onclick="openChat('Family Group')"><div class="avatar">F</div><div class="contact-info"><b>Family Group</b><small>Good morning everyone</small></div></div>
+   <div class="contact" data-name="Priya" onclick="openChat('Priya')"><div class="avatar">P</div><div class="contact-info"><b>Priya</b><small>See you soon!</small></div></div>
+  </div>
+ </aside>
+ <main class="chat">
+  <div class="chathead"><button class="back" onclick="closeChat()">←</button><div class="avatar" id="chatAvatar">A</div><div><b id="chatName">Ananya</b><small>demo conversation</small></div></div>
+  <div class="messages" id="messages">
+   <div class="bubble">Hey! How are you?<span class="time">09:15</span></div>
+   <div class="bubble me">I'm good. How about you?<span class="time">09:16 ✓✓</span></div>
+   <div class="bubble">Doing great! 😊<span class="time">09:17</span></div>
+  </div>
+  <div class="composer">
+   <button class="attach" onclick="document.getElementById('file').click()" title="Attach a file">＋</button>
+   <input id="messageInput" placeholder="Type a message" onkeydown="if(event.key==='Enter')sendMessage()">
+   <input id="file" type="file" hidden accept="image/*,video/*,.pdf,.doc,.docx" onchange="attachFile(this)">
+   <button onclick="sendMessage()">Send</button>
+  </div>
+  <div class="notice">Demo features: sample chats, local message sending and file-name preview. No real WhatsApp data sync, calls, live location or cloud messaging.</div>
+ </main>
+</div>
+<script>
+let current='Ananya';
+function sendDemoCode(){
+ const p=document.getElementById('phone').value.trim();
+ if(p.replace(/\D/g,'').length<10){alert('Enter a valid demo mobile number.');return;}
+ document.getElementById('phoneStep').classList.add('hidden');document.getElementById('otpStep').classList.remove('hidden');
+}
+function backToPhone(){document.getElementById('otpStep').classList.add('hidden');document.getElementById('phoneStep').classList.remove('hidden')}
+function verifyDemoCode(){
+ if(document.getElementById('otp').value!=='123456'){alert('Demo code is 123456.');return;}
+ document.getElementById('loginScreen').classList.add('hidden');
+}
+function openChat(name){
+ current=name;document.getElementById('chatName').textContent=name;document.getElementById('chatAvatar').textContent=name[0];
+ document.querySelectorAll('.contact').forEach(c=>c.classList.toggle('active',c.dataset.name===name));
+ document.getElementById('app').classList.add('chat-open');
+ const m=document.getElementById('messages');
+ const samples={Ananya:['Hey! How are you?','I am doing well 😊'],Rahul:['Shared the notes 📄','Please check them when free.'],'Family Group':['Good morning everyone 🌞','Have a nice day!'],Priya:['See you soon!','Take care 😊']};
+ m.innerHTML=(samples[name]||[]).map((s,i)=>`<div class="bubble ${i===1?'me':''}">${s}<span class="time">09:${15+i} ${i===1?'✓✓':''}</span></div>`).join('');
+}
+function closeChat(){document.getElementById('app').classList.remove('chat-open')}
+function sendMessage(){
+ const input=document.getElementById('messageInput'),v=input.value.trim();if(!v)return;
+ const b=document.createElement('div');b.className='bubble me';b.textContent=v;
+ const t=document.createElement('span');t.className='time';t.textContent='now ✓';b.appendChild(t);
+ document.getElementById('messages').appendChild(b);input.value='';document.getElementById('messages').scrollTop=999999;
+}
+function attachFile(el){if(!el.files.length)return;const b=document.createElement('div');b.className='bubble me';b.textContent='📎 '+el.files[0].name;const t=document.createElement('span');t.className='time';t.textContent='local demo attachment';b.appendChild(t);document.getElementById('messages').appendChild(b);el.value=''}
+function filterChats(){const q=document.getElementById('search').value.toLowerCase();document.querySelectorAll('.contact').forEach(c=>c.style.display=c.dataset.name.toLowerCase().includes(q)?'flex':'none')}
+</script>
+</body>
+</html>
